@@ -600,33 +600,6 @@ def write_archive(items):
     return changed
 
 
-# ------------------------------------------------------------------ Telegram alert (optional)
-def send_telegram_alerts(high_items):
-    """
-    Naye High-alert mudde Telegram par. Token sirf GitHub Secrets se aata hai
-    (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) \u2014 code me kabhi mat likhna.
-    """
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    if not token or not chat or not high_items:
-        return
-    lines = ["\U0001f6a8 <b>\u0930\u093e\u091c\u0928\u0940\u0924\u093f\u0915 \u092e\u0940\u0921\u093f\u092f\u093e \u092e\u0949\u0928\u093f\u091f\u0930 \u2014 \u0928\u090f \u0939\u093e\u0908 \u0905\u0932\u0930\u094d\u091f</b>",
-             f"\U0001f4c5 {now_ist().strftime('%d-%m-%Y %H:%M IST')}", ""]
-    for n, it in enumerate(high_items[:5], 1):
-        head = it["headline"].replace("<", "").replace(">", "").replace("&", "\u0914\u0930")
-        lines.append(f"{n}. <b>[{STATE_LABELS.get(it['state'], it['state'])}]</b> {head}")
-        lines.append(f"   \u0938\u094d\u0930\u094b\u0924: {it['source']} \u2022 <a href=\"{it['link']}\">\u0916\u092c\u0930 \u092a\u0922\u093c\u0947\u0902</a>")
-    if len(high_items) > 5:
-        lines.append(f"\n\u2026\u0914\u0930 {len(high_items) - 5} \u0928\u090f \u0939\u093e\u0908 \u0905\u0932\u0930\u094d\u091f \u0921\u0948\u0936\u092c\u094b\u0930\u094d\u0921 \u092a\u0930\u0964")
-    try:
-        r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                          json={"chat_id": chat, "text": "\n".join(lines), "parse_mode": "HTML",
-                                "disable_web_page_preview": True}, timeout=20)
-        print(f"Telegram: {r.status_code}")
-    except Exception as e:
-        print(f"  ! Telegram fail: {e}")
-
-
 def clean_existing(items):
     """Purane data me galat aayi Bhaskar khabrein (dusre rajya / 5:30 aage time) hatao ya theek karo."""
     bh_paths = [urlparse(u).path for _, _, u, k in getattr(C, "PAGE_SOURCES", []) if k == "bhaskar"]
@@ -713,8 +686,6 @@ def main():
             f.write("window.INITIAL_DATA = ")
             json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
             f.write(";\n")
-    if existing:  # pehle run me sab khabrein "nayi" hoti hain, tab alert ki baadh na aaye
-        send_telegram_alerts([a for a in added if a["severity"] == "High" and a["date_tag"] == "today"])
     days = write_archive(merged)
     print(f"done: {len(merged)} items in dashboard, {len(added)} new, archive days updated={days}, {now_ist() - started} taken")
 
