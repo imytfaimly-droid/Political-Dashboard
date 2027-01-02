@@ -50,8 +50,6 @@ jobs:
       - name: Khabrein scrape karke data.json banao
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}         # optional
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} # optional
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}     # optional
         run: python Uttarakhand_Political_Monitor/scraper/update_data.py
 
       - name: Roz ka archive repo me save karo (sirf jab kuch naya ho)
