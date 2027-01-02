@@ -29,9 +29,6 @@ OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_JSON_PATH = os.path.join(OUTPUT_DIR, "data.json")
 DATA_JS_PATH = os.path.join(OUTPUT_DIR, "initial_data.js")
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "8854016391:AAEI14VTuDTgfyPDSOsDd_pPOYxVqBl7Ydk")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "6021382294")
-
 NEWS_QUERIES = [
     # Uttarakhand
     {
@@ -1004,50 +1001,6 @@ def update_data_store(new_issues, bjp_radar, inc_radar, battleground, top_10_tre
     print(f"Successfully updated data.json & initial_data.js. Added {added_count} items. Total: {len(existing_issues)}")
     return added_count, existing_issues
 
-def send_telegram_alert(message):
-    token = TELEGRAM_BOT_TOKEN
-    chat_id = TELEGRAM_CHAT_ID
-    if not token or not chat_id:
-        return False
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload = {
-        "chat_id": chat_id,
-        "text": message,
-        "parse_mode": "HTML",
-        "disable_web_page_preview": False
-    }
-    try:
-        data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=8) as response:
-            print("Telegram alert delivered successfully!")
-            return response.status == 200
-    except Exception as e:
-        print(f"Telegram Notification: Local network timeout or unreachable ({e}). Runs 100% reliably 24x7 on GitHub Actions cloud.")
-        return False
-
-def notify_high_alerts_to_telegram(analyzed_issues, top_10_trending, added_count):
-    high_alerts = [i for i in analyzed_issues if i.get("severity") == "High"]
-    top_3 = high_alerts[:3] if high_alerts else top_10_trending[:3]
-    
-    msg = "🚨 <b>उत्तराखंड व राजनीतिक मीडिया मॉनिटर अलर्ट</b> 🚨\n"
-    msg += f"📅 <i>{datetime.now().strftime('%d %b %Y, %H:%M IST')}</i>\n\n"
-    msg += f"<b>ताजा स्कैन सारांश:</b> {added_count} नए अपडेट | 300 कुल ट्रैक मुद्दे\n\n"
-    msg += "🔥 <b>प्रमुख हाई-अलर्ट राजनीतिक मुद्दे:</b>\n\n"
-    for idx, it in enumerate(top_3):
-        title = it.get("headline") or it.get("issue")
-        state = it.get("state_label") or it.get("state")
-        source = it.get("source", "मीडिया पोर्टल")
-        link = it.get("link", "")
-        msg += f"{idx+1}. <b>[{state}]</b> {title}\n"
-        msg += f"   • <b>स्रोत:</b> {source}\n"
-        if link:
-            msg += f"   • <a href='{link}'>मूल खबर पढ़ें ➔</a>\n"
-        msg += "\n"
-    
-    msg += "📊 <i>डैशबोर्ड पर 300 मुद्दे, X वॉर-रूम व सियासी अखाड़ा अपडेटेड हैं।</i>"
-    send_telegram_alert(msg)
-
 def main():
     print("=" * 60)
     print(f"Starting Multi-State & Portal Political Radar: {datetime.now()}")
@@ -1082,7 +1035,6 @@ def main():
     
     added_count, total_issues = update_data_store(analyzed_issues, bjp_radar, inc_radar, battleground, top_10_trending)
     print("Complete scan and update finished successfully.")
-    notify_high_alerts_to_telegram(analyzed_issues, top_10_trending, added_count)
 
 if __name__ == "__main__":
     main()
